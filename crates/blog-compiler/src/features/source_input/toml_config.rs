@@ -2,7 +2,7 @@ use shiguredo_toml::{Table, TomlVersion};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
-pub(super) enum ConfigError {
+pub enum ConfigError {
     #[error(transparent)]
     Toml(#[from] shiguredo_toml::Error),
     #[error("missing required field '{0}'")]
