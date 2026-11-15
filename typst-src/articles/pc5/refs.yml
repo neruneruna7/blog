@@ -1,0 +1,14 @@
+
+schein2002:
+  type: Book
+  title: "プロセス・コンサルテーション：援助関係を築くこと"
+  author: "Schein, Edgar H."
+  affiliated:
+    - role: translator
+      names:
+        - "稲葉元吉"
+        - "尾川丈一"
+  publisher: "白桃書房"
+  date: 2002-03
+  serial-number:
+    isbn: "9784561131403"
