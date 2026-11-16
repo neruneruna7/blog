@@ -1,4 +1,6 @@
 
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mkdjr/hayagriva/refs/heads/main/hayagriva.schema.json
+
 schein2002:
   type: Book
   title: "プロセス・コンサルテーション：援助関係を築くこと"
@@ -12,3 +14,11 @@ schein2002:
   date: 2002-03
   serial-number:
     isbn: "9784561131403"
+
+
+friend-05:
+  type: Video
+  title: "勉強会の発表資料"
+  author: "友人"
+
+
