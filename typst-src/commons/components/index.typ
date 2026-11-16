@@ -9,3 +9,4 @@
 
 #import "blog-rect.typ": blog-rect
 #import "html-table.typ": html-table
+#import "html-figure.typ": html-figure

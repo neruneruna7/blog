@@ -30,6 +30,41 @@ typstから作られた記事HTMLに対して当てられるHTML
   min-width: 0;
 }
 
+/* HTMLのfigureを本文幅に収め、図表とキャプションを縦に配置する。 */
+.article-body figure {
+  display: flex;
+  max-width: 100%;
+  margin-block: 2rem;
+  margin-inline: 0;
+  flex-direction: column;
+  align-items: center;
+  row-gap: 0.65em;
+}
+
+.article-body figure:has(> .html-figure__caption-gap) {
+  row-gap: 0;
+}
+
+.article-body figure > :not(figcaption):not(.html-figure__caption-gap) {
+  max-width: 100%;
+}
+
+.article-body figure > img {
+  height: auto;
+}
+
+.article-body figure > table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.article-body figure > figcaption {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
 /*
 通常のh2と，Typstのbibliographyが生成する参考文献見出しに，
 同一のセクション見出しスタイルを適用する．
