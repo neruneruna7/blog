@@ -206,6 +206,71 @@
 
 // 次のサブセクション？サブサブセクションへ．
 
-=== a
+=== より現実的なORJIサイクル
+罠の影響を考え，ORJIサイクルの図を描き直すと @fig:ad-orji-cycle のようになる．
+
+目標:
++ 自分自身の中で，観察・反応・判断・介入への衝動を見分けられるようになること．
++ これらそれぞれのプロセスを扱う際に，自分の中にある偏向を見極められること．
+
+#html-figure(
+    caption: [さらに実際的に表したORJIサイクル]
+)[
+    #image("assets/fig-ad-orji-cycle.svg")
+] <fig:ad-orji-cycle>
+
+罠:
+// HTML出力ではenum.numberingがolへ引き継がれないため、対象の列挙だけ識別可能にする。
+#show enum.where(numbering: "①"): it => context {
+    if target() == "html" {
+        assert(not it.full, message: "HTMLの丸付き列挙ではfull: trueをサポートしない")
+
+        let next-number = if it.start == auto {
+            if it.reversed {
+                it.children.len()
+            } else {
+                1
+            }
+        } else {
+            it.start
+        }
+
+        let rows = ()
+        for item in it.children {
+            let number = if item.number == auto { next-number } else { item.number }
+            rows.push(
+                html.elem("div", attrs: (role: "listitem"))[
+                    #numbering(it.numbering, number)　#item.body
+                ],
+            )
+            next-number = number + (if it.reversed { -1 } else { 1 })
+        }
+
+        html.elem("div", attrs: (role: "list"))[
+            #for row in rows { row }
+        ]
+    } else {
+        it
+    }
+}
+
+#[
+  #set enum(numbering: "①")
+  + 誤認
+  + 不適切な情緒的反応
+  + 不正確なデータに基づいた合理的分析
+  + 不適切なデータに基づいた介入
+]
+
+@fig:ad-orji-cycle で，実線は影響を，破線は罠を示している．
+
+*罠1.誤認* \
+早まった判断，期待，防衛，原因の勘違いのせいで，何が起こったのか，なぜかを正確に認識しない．
+
+罠は積もり積もるものであり，この誤認はR・J・Iへ持ち越されていく．
+
+*罠2.不適切な情緒的反応* \
+
+
 
 #bibliography("refs.yml", full: true)
