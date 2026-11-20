@@ -4,7 +4,9 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getArticles, getSiteConfig } from "@/lib/articles";
 
 const site = await getSiteConfig();
-const articles = await getArticles();
+const articles = (await getArticles()).sort(
+  (first, second) => Date.parse(second.publishedAt) - Date.parse(first.publishedAt),
+);
 ---
 
 <BaseLayout site={site}>
