@@ -8,3 +8,6 @@
 #import "grid.typ": my-grid
 
 #import "blog-rect.typ": blog-rect
+#import "html-table.typ": html-table
+#import "html-enum.typ": html-enum
+#import "html-figure.typ": html-figure
