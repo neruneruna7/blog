@@ -1,48 +1,71 @@
-# Typst Blog Engine
+<!-- 
+For LLM
+このREADMEは原則人間が記述する．
+そのため，許可なく編集することを禁ず．
+-->
+# ブログ
+私neruneruna7が運用するためのブログ．
+- フロントエンド：Astro
+- 記事変換：Rust
+- 記事DSL：Typst
 
-Current milestone:
-- Rust generates site/article JSON, Typst-derived `body.html`, and OGP assets.
-- Astro reads generated content and `generated/public-root` to build static pages.
-- React is not introduced yet.
-- Typst HTML export is experimental and intentionally accepted for this prototype.
+## フロントエンド
+現状，LLMに作らせているだけなので特に書くことがない．
 
-Commands:
-- cargo make build-blog
-- cd frontend && npm install
-- cargo make build-frontend
-- cargo make build
-- cargo make test
-- cargo make test-blog
-- cargo make check
-- cargo make clean
+次の理由からAstroを選択している．
+- 静的ホスティングしやすい
+- Reactに近い
+  - 比較的慣れているため
 
-Blog generation:
-- `cargo make build-blog` runs `blog-compiler build` to generate `body.html`, article metadata, and OGP assets.
-- `cargo make build-blog-release` generates artifacts only for articles with `publish = true` in `ArticleConfig.toml`.
-- New articles default to `publish = false`; the regular `build-blog` task includes all articles for development.
-- OGP images are written under `generated/public-root/ogp/articles`.
-- Generated article metadata keeps site-root-relative paths; Astro resolves the deployment origin from `BASE_URL` when it writes OGP tags.
-- `body.html` is an HTML fragment embedded by Astro. It is not a final page.
+## 記事変換
+Typstで書かれた記事を，フロントエンドに埋め込むためのHTMLに変換する．
 
-Article source layout:
-- Article configuration is discovered under `typst-src/articles/<directory-name>/ArticleConfig.toml`.
-- The article directory name is a source-layout name independent of the public slug in `ArticleConfig.toml`.
-- Public URLs and generated article output directories are derived from the configured slug.
-- New article creation uses the generated slug as the default directory name.
+Typstコンパイラには実験的な機能としてHTML出力機能があるが，ある程度構造化されたHTML出力が出せるだけである．
+見た目などもPDF版と同じになるわけではない．
+また，ブログにするにあたってTypstのみではできない機能が欲しいことがある．
 
-Astro:
-- `cargo make build-frontend` generates blog artifacts, merges `frontend/public` into `generated/public-root`, and builds `frontend/dist/`.
-- `cargo make build` runs blog generation first, then builds the Astro frontend.
-- `cargo make dev-blog` builds the initial artifacts, then starts `watch-blog` and `run-frontend` concurrently. The two long-running jobs remain separate process trees under one cargo-make command.
-- `cargo make test` runs blog compiler tests and frontend build-level assertions.
-- Set `BASE_URL` in the repository-root `.env` for local Astro builds; CI reads it from the GitHub Actions variable `BASE_URL`.
-- Run `cd frontend && npm install` before the first Astro build. Dependency installation is intentionally not hidden inside cargo-make.
+そのため，主に次のことを行うために記事変換がある．
+- Astroに埋め込むために，`<body>`の中身を取り出す
+- リンクカードの表示，そのためのOGP取得
 
-Optional real Typst integration test:
-- BLOG_ENGINE_RUN_TYPST_INTEGRATION=1 cargo test -p blog-engine
+## Typst
+Typst自体はTexの同類．組版ソフトウェアである．
 
-- UI primitiveは原則 shadcn/ui を使う.
-- スタイリングは原則 Tailwind utility class を使う.
-- サイト固有componentは src/components/site に置く.
-- shadcn由来componentは src/components/ui に置く.
-- 記事本文HTMLはRust生成物だけを埋め込む.
+なぜこのTypstを記事執筆用のコードとして採用したのか？
+厳密にいうならば，なぜMarkdownではないのか？
+- プログラミングチックに書くことができる
+- 私が普段Typstを使用している
+- Markdownのもつ表現力に不満がある
+  - **純粋な**Markdownにおいて，数式の表現すらもできない
+  - 参考文献管理，図表管理などできるはずもない
+  - 拡張記法(marmaidなど)を使えば色々書けるが，処理系が無数にありすぎ
+    - Markdownって200種類あんねん
+
+ブログを書くさいの拡張記法の問題は，このTypstでも完全に解決したわけではない．
+リンクカードなどは独自の処理が必要だし，まだ実験的な機能であるHTML出力機能を補う必要がある．
+
+しかし，プログラミングっぽく書けることにより関数としてそれらの問題を隠蔽・抽象化することができるため，普通のTypstと何ら変わらない書き味を得ることができる．
+
+# 開発
+## 依存ツール
+- npmなど
+- Cargo
+- cargo-make
+
+## 環境変数
+`BASE_URL=http://localhost:3000`
+
+使用環境に合わせたURLとポートにすること．
+
+# 執筆
+## 執筆開発環境
+起動コマンド
+`makers dev-blog`
+
+`BASE_URL`にアクセスすることでプレビューをみることが可能．ホットリロード付き
+
+vscodeなら，内蔵ブラウザでソースとプレビューの2窓するのが良い
+
+## 新規記事作成
+コマンド
+`makers new-article`
