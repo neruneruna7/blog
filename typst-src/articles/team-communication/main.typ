@@ -1,3 +1,6 @@
+#import "../../commons/components/index.typ": *
+#show: global-show
+
 // 記事本文をここに記述する．
 
 = はじめに

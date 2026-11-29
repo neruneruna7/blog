@@ -1,4 +1,3 @@
-mod code_block;
 mod extract_body_content;
 mod web_link_card;
 
@@ -17,7 +16,6 @@ pub(super) struct HtmlPostprocessOutput {
 /// htmlへの自前処理群
 /// enumで多態性を表現
 enum HtmlProcessor {
-    CodeBlock(code_block::Processor),
     WebLinkCard(web_link_card::Processor),
     ExtractBodyContent(extract_body_content::Processor),
 }
@@ -31,7 +29,6 @@ impl HtmlProcessor {
         web_link_card_input: &WebLinkCardOgpInput,
     ) -> Result<(String, Vec<ArticleCompileWarning>), Error> {
         match self {
-            Self::CodeBlock(processor) => Ok((processor.process(html, slug)?, Vec::new())),
             Self::WebLinkCard(processor) => {
                 let output = processor.process(&html, web_link_card_input, slug)?;
                 Ok((output.html, output.warnings))
@@ -49,7 +46,6 @@ impl Pipeline {
     pub(super) fn new() -> Self {
         Self {
             processors: vec![
-                HtmlProcessor::CodeBlock(code_block::Processor),
                 HtmlProcessor::WebLinkCard(web_link_card::Processor),
                 HtmlProcessor::ExtractBodyContent(extract_body_content::Processor),
             ],

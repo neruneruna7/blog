@@ -1,6 +1,10 @@
+#import "../../commons/components/index.typ": *
+#show: global-show
+
 // 記事本文をここに記述する．
 
 = コード
+
 このブログは次のtypstコードによって書かれている．
 ```typc
 // 各数の読み方

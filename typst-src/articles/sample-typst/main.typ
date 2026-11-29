@@ -25,6 +25,7 @@
 // )
 
 #import "../../commons/components/index.typ": *
+#show: global-show
 
 #set text(lang: "ja")
 
