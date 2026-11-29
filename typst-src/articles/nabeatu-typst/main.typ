@@ -1,5 +1,5 @@
 #import "../../commons/components/index.typ": *
-#show: code-blocks
+#show: global-show
 
 // 記事本文をここに記述する．
 

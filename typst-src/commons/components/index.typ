@@ -12,3 +12,9 @@
 #import "html-enum.typ": html-enum
 #import "html-figure.typ": html-figure
 #import "code-block.typ": code-blocks
+
+// 全記事に適用する show ルールをまとめる．
+#let global-show(body) = {
+  show: code-blocks
+  body
+}
