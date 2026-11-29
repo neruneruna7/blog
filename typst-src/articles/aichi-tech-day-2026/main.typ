@@ -1,4 +1,5 @@
 #import "../../commons/components/index.typ": *
+#show: code-blocks
 
 #set text(lang: "ja")
 

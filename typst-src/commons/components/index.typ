@@ -11,3 +11,4 @@
 #import "html-table.typ": html-table
 #import "html-enum.typ": html-enum
 #import "html-figure.typ": html-figure
+#import "code-block.typ": code-blocks

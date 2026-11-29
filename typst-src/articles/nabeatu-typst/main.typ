@@ -1,6 +1,20 @@
+#import "../../commons/components/index.typ": *
+#show: code-blocks
+
 // 記事本文をここに記述する．
 
 = コード
+```
+sample
+
+```
+
+#html.frame[
+  $ integral_0^1 x^2 dif x $
+]
+
+
+
 このブログは次のtypstコードによって書かれている．
 ```typc
 // 各数の読み方
