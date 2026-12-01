@@ -7,7 +7,7 @@
   "padding: 0.7rem 1rem 0.7rem 0.4rem",
   "overflow: hidden",
   "border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent)",
-  "border-left: 2px solid var(--foreground)",
+  "border-left: 4px solid var(--foreground)",
   "border-radius: 0 0.65rem 0.65rem 0",
   "background: color-mix(in oklab, var(--background) 95%, var(--primary) 5%)",
   "color: var(--foreground)",
