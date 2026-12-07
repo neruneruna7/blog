@@ -48,9 +48,9 @@ Typst自体はTexの同類．組版ソフトウェアである．
 
 # 開発
 ## 依存ツール
-- npmなど
-- Cargo
-- cargo-make
+miseを使用して管理している．
+
+mise使用理由:シンプルに何を使っているか結構忘れる．
 
 ## 環境変数
 `BASE_URL=http://localhost:3000`

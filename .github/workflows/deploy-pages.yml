@@ -12,10 +12,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: "22"
-  PNPM_VERSION: "10.11.1"
-  CARGO_MAKE_VERSION: "0.37.24"
-  TYPST_VERSION: "0.15.0"
   GOOGLE_FONTS_REVISION: "389b770410cc0b7c21c85673bfa2077420fe7f65"
 
 jobs:
@@ -31,22 +27,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: ${{ env.PNPM_VERSION }}
+      - name: Install tools with mise
+        uses: jdx/mise-action@v5
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Locate pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm --dir frontend store path)" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Cache pnpm store
+        uses: actions/cache@v4
         with:
-          components: rustfmt, clippy
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'frontend/pnpm-lock.yaml') }}
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
@@ -58,16 +50,6 @@ jobs:
           key: web-link-cards-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
             web-link-cards-v1-${{ runner.os }}-
-
-      - name: Install cargo-make
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make@${{ env.CARGO_MAKE_VERSION }}
-
-      - name: Set up Typst
-        uses: typst-community/setup-typst@v5
-        with:
-          typst-version: ${{ env.TYPST_VERSION }}
 
       - name: Cache fonts for Typst
         uses: actions/cache@v4
