@@ -6,10 +6,12 @@ description = "Typstソースからgenerated配下のブログ成果物を作成
 command = "cargo"
 args = ["run", "-r","-p", "blog-compiler", "--", "build", "${@}"]
 
-[tasks.build-blog-release]
+# アプリの--release（公開記事のみ）であり，cargoのreleaseプロファイルではない．
+# CIではcheck/testと同じdevプロファイルでビルドし，二重コンパイルを避ける．
+[tasks.build-blog-published]
 description = "公開設定が有効な記事だけをブログ成果物へ出力する"
 command = "cargo"
-args = ["run", "-r", "-p", "blog-compiler", "--", "build", "--release"]
+args = ["run", "-p", "blog-compiler", "--", "build", "--release"]
 
 [tasks.typst-html-export]
 description = "Typstライブラリ経由で文書をHTMLへ変換する"

@@ -31,7 +31,7 @@ use error::Error;
 ///
 /// ```sh
 /// cargo make build-blog
-/// cargo make build-blog-release
+/// cargo make build-blog-published
 /// ```
 ///
 /// # Errors

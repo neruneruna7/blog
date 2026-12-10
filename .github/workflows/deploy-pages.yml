@@ -13,6 +13,12 @@ concurrency:
 
 env:
   GOOGLE_FONTS_REVISION: "389b770410cc0b7c21c85673bfa2077420fe7f65"
+  # CIでは実行速度よりコンパイル時間を優先する．
+  # check/testと生成を同じdevプロファイルで揃え，debug情報も出さないことで
+  # 二重コンパイルと巨大なキャッシュを避ける（リンカはランナー標準のclang/lldを使う）．
+  CARGO_PROFILE_DEV_DEBUG: "false"
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang
+  RUSTFLAGS: "-C link-arg=-fuse-ld=lld"
 
 jobs:
   build:
@@ -42,6 +48,8 @@ jobs:
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: "true"
 
       - name: Cache web link card metadata
         uses: actions/cache@v4
@@ -81,7 +89,7 @@ jobs:
       # cargo make testはbuild-blogに依存していないため，
       # frontendのテストより先に生成物を作る．
       - name: Generate blog artifacts
-        run: cargo make build-blog-release
+        run: cargo make build-blog-published
 
       # frontend/package.jsonのtestはAstroビルドと成果物検証を行う．
       - name: Test and build frontend
