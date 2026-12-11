@@ -69,3 +69,5 @@ vscodeなら，内蔵ブラウザでソースとプレビューの2窓するの�
 ## 新規記事作成
 コマンド
 `makers new-article`
+
+sample commit

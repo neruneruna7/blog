@@ -13,6 +13,12 @@ concurrency:
 
 env:
   GOOGLE_FONTS_REVISION: "389b770410cc0b7c21c85673bfa2077420fe7f65"
+  # CIでは実行速度よりコンパイル時間を優先する．
+  # check/testと生成を同じdevプロファイルで揃え，debug情報も出さないことで
+  # 二重コンパイルと巨大なキャッシュを避ける（リンカはランナー標準のclang/lldを使う）．
+  CARGO_PROFILE_DEV_DEBUG: "false"
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang
+  RUSTFLAGS: "-C link-arg=-fuse-ld=lld"
 
 jobs:
   build:
@@ -29,22 +35,27 @@ jobs:
 
       - name: Install tools with mise
         uses: jdx/mise-action@v5
+        with:
+          # watchexecはローカルの監視タスク専用でCIでは使わないため入れない．
+          install_args: rust node pnpm cargo-make typst
 
       - name: Locate pnpm store
         id: pnpm-store
         run: echo "path=$(pnpm --dir frontend store path)" >> "$GITHUB_OUTPUT"
 
       - name: Cache pnpm store
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'frontend/pnpm-lock.yaml') }}
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: "true"
 
       - name: Cache web link card metadata
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/blog-engine/web-link-cards
           key: web-link-cards-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
@@ -52,7 +63,7 @@ jobs:
             web-link-cards-v1-${{ runner.os }}-
 
       - name: Cache fonts for Typst
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.local/share/fonts/blog
           key: google-fonts-${{ runner.os }}-${{ env.GOOGLE_FONTS_REVISION }}-${{ hashFiles('scripts/install-ci-fonts.sh') }}
@@ -81,7 +92,7 @@ jobs:
       # cargo make testはbuild-blogに依存していないため，
       # frontendのテストより先に生成物を作る．
       - name: Generate blog artifacts
-        run: cargo make build-blog-release
+        run: cargo make build-blog-published
 
       # frontend/package.jsonのtestはAstroビルドと成果物検証を行う．
       - name: Test and build frontend
@@ -97,7 +108,7 @@ jobs:
 
       - name: Deploy to Cloudflare Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
