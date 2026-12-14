@@ -3,5 +3,5 @@
 /generated.*/
 /.cache/blog-engine/web-link-cards/
 /frontend/dist/
-.env
+.env.local
 .pnpm-store/v11/

@@ -37,7 +37,7 @@ jobs:
         uses: jdx/mise-action@v5
         with:
           # watchexecはローカルの監視タスク専用でCIでは使わないため入れない．
-          install_args: rust node pnpm cargo-make typst
+          install_args: rust node pnpm cargo-make typst npm:varlock
 
       - name: Locate pnpm store
         id: pnpm-store

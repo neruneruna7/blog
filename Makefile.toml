@@ -40,7 +40,7 @@ description = "Astroでフロントエンドをビルドする"
 dependencies = ["assemble-public"]
 cwd = "frontend"
 command = "pnpm"
-args = ["exec", "astro", "build"]
+args = ["run", "build"]
 
 [tasks.install-frontend]
 description = "フロントエンドの依存関係をインストールする"
