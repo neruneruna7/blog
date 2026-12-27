@@ -7,13 +7,13 @@ use uuid::Uuid;
 
 use crate::{
     commons::{
-        app_config::{ARTICLE_ENTRY_POINT, TYP_COMPILE_ROOT},
+        app_config::{ARTICLE_ENTRY_POINT, ARTICLES_DIRECTORY, TYP_COMPILE_ROOT},
         article::{ArticleTitle, Description, Slug, Tag},
     },
     features::{
+        new_article_output::{article::NewArticle, config::ArticleConfig},
         source_input::loader::SourceLoader,
         template_input::loader::TemplateLoader,
-        new_article_output::{article::NewArticle, config::ArticleConfig},
     },
 };
 
@@ -21,7 +21,6 @@ pub mod error;
 
 use error::Error;
 
-const ARTICLE_FOLDER: &str = "articles";
 const TEMPLATE_FOLDER: &str = "commons/template";
 const SLUG_LENGTH: usize = 8;
 const MAX_SLUG_ATTEMPTS: usize = 16;
@@ -55,7 +54,7 @@ pub fn create_new_article(request: NewArticleRequest) -> Result<CreatedArticle, 
         .map(|article| article.config.slug)
         .collect::<HashSet<_>>();
 
-    let articles_root = source_root.join(ARTICLE_FOLDER);
+    let articles_root = source_root.join(ARTICLES_DIRECTORY);
     let slug = select_unique_slug(&articles_root, &existing_slugs)?;
     let config = build_article_config(request, slug)?;
     let slug = config.slug.clone();

@@ -5,6 +5,7 @@ pub mod app_config;
 pub mod article;
 pub(crate) mod atomic_file;
 pub(crate) mod build_cache_manifest;
+pub(crate) mod parallel;
 pub mod site;
 
 #[derive(Debug, Error)]

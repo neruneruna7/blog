@@ -4,12 +4,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::commons::{article::Slug, atomic_file::write_atomic};
+use crate::commons::{
+    app_config::{ARTICLES_DIRECTORY, BODY_HTML_FILE},
+    article::Slug,
+    atomic_file::write_atomic,
+};
 
 use super::error::Error;
-
-const ARTICLES_DIRECTORY: &str = "articles";
-const BODY_HTML_FILE: &str = "body.html";
 
 /// 変換済みの記事本文を生成先へ書き込む。
 pub struct ArticleWriter;

@@ -87,6 +87,11 @@ description = "Rustコードをフォーマットする"
 command = "cargo"
 args = ["fmt", "--all"]
 
+[tasks.fmt-check]
+description = "Rustコードがフォーマット済みかを検証する"
+command = "cargo"
+args = ["fmt", "--all", "--", "--check"]
+
 [tasks.clippy]
 description = "Rustのlintを実行する"
 command = "cargo"
@@ -95,7 +100,7 @@ args = ["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
 [tasks.check]
 clear = true
 description = "フォーマット，lint，テストを実行する"
-dependencies = ["fmt", "clippy", "test-blog"]
+dependencies = ["fmt-check", "clippy", "test-blog"]
 
 [tasks.clean]
 clear = true

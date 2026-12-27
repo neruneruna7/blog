@@ -5,7 +5,10 @@ use std::{
 
 use sha2::{Digest, Sha256};
 
-use crate::features::source_parse::{article::Article, site::Site};
+use crate::{
+    commons::app_config::ARTICLE_CONFIG_FILE,
+    features::source_parse::{article::Article, site::Site},
+};
 
 use super::error::Error;
 
@@ -26,7 +29,7 @@ pub(super) fn html_hash(article: &Article, source_root: &Path) -> Result<String,
         &mut hasher,
         source_root,
         &article_directory,
-        Some(Path::new("ArticleConfig.toml")),
+        Some(Path::new(ARTICLE_CONFIG_FILE)),
         "article",
         true,
     )?;

@@ -4,13 +4,23 @@ use std::{
 };
 
 use crate::{
-    commons::app_config::{ARTICLE_ENTRY_POINT, ARTIFACT_ROOT, OGP_MAIN_FILE, TYP_COMPILE_ROOT},
+    commons::{
+        app_config::{ARTICLE_ENTRY_POINT, ARTIFACT_ROOT, OGP_MAIN_FILE, TYP_COMPILE_ROOT},
+        article::Slug,
+        parallel::{DEFAULT_MAX_WORKERS, map_buckets},
+    },
     features::{
-        article_output::ArticleWriter, article_transform::ArticleTransformer,
-        blog_cache_input::BlogCacheLoader, build_cache_output::BuildCacheWriter,
-        build_cache_plan::BuildCache, metadata_output::MetadataWriter, ogp_generate::OgpGenerator,
-        ogp_output::OgpWriter, publication_filter::PublicationFilter,
-        source_input::loader::SourceLoader, source_parse::SourceParser,
+        article_output::ArticleWriter,
+        article_transform::ArticleTransformer,
+        blog_cache_input::BlogCacheLoader,
+        build_cache_output::BuildCacheWriter,
+        build_cache_plan::BuildCache,
+        metadata_output::MetadataWriter,
+        ogp_generate::OgpGenerator,
+        ogp_output::OgpWriter,
+        publication_filter::PublicationFilter,
+        source_input::loader::SourceLoader,
+        source_parse::{SourceParser, article::Article, site::Site},
     },
 };
 use tracing::info;
@@ -54,12 +64,13 @@ pub(crate) fn article_compile(release: bool) -> Result<usize, Error> {
         article_count = parsed_source.articles.len(),
         "記事とサイト設定を解析完了"
     );
-    let current_slugs = parsed_source
+    let target_articles = parsed_source
         .articles
         .iter()
         .filter(|(_, article)| !release || PublicationFilter::is_publication_target(article))
-        .map(|(slug, _)| slug.clone())
-        .collect::<HashSet<_>>();
+        .map(|(slug, article)| (slug.clone(), article.clone()))
+        .collect::<HashMap<_, _>>();
+    let current_slugs = target_articles.keys().cloned().collect::<HashSet<_>>();
     info!(
         release,
         article_count = current_slugs.len(),
@@ -78,10 +89,8 @@ pub(crate) fn article_compile(release: bool) -> Result<usize, Error> {
     let html_cache_hit_count = total_count - build_plan.html_count();
     let ogp_cache_hit_count = total_count - build_plan.ogp_count();
 
-    let html_articles = parsed_source
-        .articles
+    let html_articles = target_articles
         .iter()
-        .filter(|(_, article)| !release || PublicationFilter::is_publication_target(article))
         .filter(|(slug, _)| build_plan.needs_html(slug))
         .map(|(slug, article)| (slug.clone(), article.clone()))
         .collect::<HashMap<_, _>>();
@@ -100,20 +109,21 @@ pub(crate) fn article_compile(release: bool) -> Result<usize, Error> {
         "記事HTMLのキャッシュ・書き込み結果"
     );
 
+    let ogp_articles = target_articles
+        .into_iter()
+        .filter(|(slug, _)| build_plan.needs_ogp(slug))
+        .collect::<Vec<_>>();
+    let generated_ogp = generate_ogp_images(
+        ogp_articles,
+        &parsed_source.site,
+        typst_project_root,
+        ogp_main_file,
+    )?;
     let mut ogp_written_count = 0;
-    for (slug, article) in &parsed_source.articles {
-        if !current_slugs.contains(slug) || !build_plan.needs_ogp(slug) {
-            continue;
-        }
-        let png = OgpGenerator::generate_png(
-            article,
-            &parsed_source.site,
-            typst_project_root,
-            ogp_main_file,
-        )?;
-        OgpWriter::write(slug, &png, artifact_root)?;
+    for (slug, png) in generated_ogp {
+        OgpWriter::write(&slug, &png, artifact_root)?;
         ogp_written_count += 1;
-        build_cache_output.record_ogp_success(slug)?;
+        build_cache_output.record_ogp_success(&slug)?;
     }
     info!(
         cache_hit_count = ogp_cache_hit_count,
@@ -132,4 +142,29 @@ pub(crate) fn article_compile(release: bool) -> Result<usize, Error> {
     info!(article_count = total_count, "コンパイル成果物の更新完了");
 
     Ok(total_count)
+}
+
+fn generate_ogp_images(
+    targets: Vec<(Slug, Article)>,
+    site: &Site,
+    typst_project_root: &Path,
+    ogp_main_file: &Path,
+) -> Result<Vec<(Slug, Vec<u8>)>, Error> {
+    let chunks = map_buckets(targets, DEFAULT_MAX_WORKERS, |bucket| {
+        bucket
+            .into_iter()
+            .map(|(slug, article)| {
+                OgpGenerator::generate_png(&article, site, typst_project_root, ogp_main_file)
+                    .map(|png| (slug, png))
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(Error::from)
+    });
+
+    let mut images = Vec::new();
+    for chunk in chunks {
+        images.extend(chunk?);
+    }
+
+    Ok(images)
 }

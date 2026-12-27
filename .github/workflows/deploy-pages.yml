@@ -54,14 +54,6 @@ jobs:
         with:
           cache-on-failure: "true"
 
-      - name: Cache web link card metadata
-        uses: actions/cache@v6
-        with:
-          path: .cache/blog-engine/web-link-cards
-          key: web-link-cards-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            web-link-cards-v1-${{ runner.os }}-
-
       - name: Cache fonts for Typst
         uses: actions/cache@v6
         with:

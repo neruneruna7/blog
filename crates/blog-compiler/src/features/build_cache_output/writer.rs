@@ -5,6 +5,7 @@ use std::{
 
 use crate::{
     commons::{
+        app_config::{BUILD_CACHE_MANIFEST_FILE, CACHE_DIRECTORY},
         article::Slug,
         atomic_file::write_atomic,
         build_cache_manifest::{BuildCacheManifest, MANIFEST_SCHEMA_VERSION, ManifestArticle},
@@ -13,9 +14,6 @@ use crate::{
 };
 
 use super::error::Error;
-
-const CACHE_DIRECTORY: &str = ".cache";
-const MANIFEST_FILE: &str = "manifest.json";
 
 #[derive(Debug, Clone)]
 struct Fingerprint {
@@ -107,7 +105,7 @@ impl BuildCacheWriter {
             manifest_path: output_root
                 .as_ref()
                 .join(CACHE_DIRECTORY)
-                .join(MANIFEST_FILE),
+                .join(BUILD_CACHE_MANIFEST_FILE),
             manifest,
             manifest_needs_rewrite: input.manifest_needs_rewrite,
             fingerprints,

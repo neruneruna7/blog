@@ -10,7 +10,7 @@
     "prebuild": "pnpm run assemble-public",
     "build": "varlock run --path ../ -- astro build",
     "preview": "varlock run --path ../ -- astro preview",
-    "test": "npm run build && node ./scripts/assert-build.mjs"
+    "test": "pnpm run build && node ./scripts/assert-build.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

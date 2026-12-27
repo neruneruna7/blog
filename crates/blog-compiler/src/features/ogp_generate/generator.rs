@@ -1,8 +1,8 @@
-use std::{collections::HashMap, path::Path};
+use std::path::Path;
 
 use crate::{
-    commons::article::{Slug, Tag},
-    features::source_parse::{ParsedSource, article::Article, site::Site},
+    commons::article::Tag,
+    features::source_parse::{article::Article, site::Site},
 };
 
 use super::error::Error;
@@ -11,60 +11,6 @@ use super::error::Error;
 pub struct OgpGenerator;
 
 impl OgpGenerator {
-    /// 解析済み記事すべてのOGP PNGを生成する。
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use std::collections::HashMap;
-    ///
-    /// use blog_compiler::{
-    ///     commons::site::SiteTitle,
-    ///     features::{ogp_generate::OgpGenerator, source_parse::{ParsedSource, site::Site}},
-    /// };
-    ///
-    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
-    /// let source = ParsedSource {
-    ///     articles: HashMap::new(),
-    ///     site: Site {
-    ///         title: SiteTitle::new("Example Blog".to_owned())?,
-    ///         description: "Example site".to_owned(),
-    ///         language: "ja".to_owned(),
-    ///     },
-    /// };
-    /// let images = OgpGenerator::generate_all(&source, "typst-src", "ogp/main.typ")?;
-    /// assert!(images.is_empty());
-    /// # Ok(())
-    /// # }
-    /// ```
-    ///
-    /// # Errors
-    ///
-    /// いずれかの記事のOGPをTypstで生成できない場合に返す。
-    pub fn generate_all(
-        parsed_source: &ParsedSource,
-        typst_project_root: impl AsRef<Path>,
-        main_file: impl AsRef<Path>,
-    ) -> Result<HashMap<Slug, Vec<u8>>, Error> {
-        let typst_project_root = typst_project_root.as_ref();
-        let main_file = main_file.as_ref();
-
-        parsed_source
-            .articles
-            .iter()
-            .map(|(slug, article)| {
-                tracing::debug!(slug = %slug.as_str(), "OGP画像を生成");
-                let image = Self::generate_png(
-                    article,
-                    &parsed_source.site,
-                    typst_project_root,
-                    main_file,
-                )?;
-                Ok((slug.clone(), image))
-            })
-            .collect()
-    }
-
     /// ArticleとSiteのメタデータから、一記事分のOGP PNGを生成する。
     ///
     /// # Examples

@@ -4,13 +4,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::commons::{article::Slug, atomic_file::write_atomic};
+use crate::commons::{
+    app_config::{OGP_ARTICLES_DIRECTORY, OGP_IMAGE_EXTENSION, PUBLIC_ROOT_DIRECTORY},
+    article::Slug,
+    atomic_file::write_atomic,
+};
 
 use super::error::Error;
-
-const PUBLIC_ROOT_DIRECTORY: &str = "public-root";
-const OGP_ARTICLES_DIRECTORY: &str = "ogp/articles";
-const OGP_IMAGE_EXTENSION: &str = "png";
 
 /// 生成したOGP画像を公開先へ書き込む。
 pub struct OgpWriter;
