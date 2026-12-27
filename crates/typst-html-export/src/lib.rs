@@ -3,12 +3,14 @@ use std::{
     error::Error,
     fmt, fs, io,
     path::{Path, PathBuf},
+    sync::LazyLock,
 };
 
 use typst::{
     Feature, Library, LibraryExt, World,
     diag::{FileError, FileResult},
-    foundations::{Bytes, Datetime, Dict, Duration, Str, Value},
+    foundations::{Bytes, Datetime, Dict, Duration, Label, Str, Value},
+    introspection::{Introspector, MetadataElem},
     syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot},
     text::Font,
     utils::{LazyHash, Scalar},
@@ -51,13 +53,38 @@ pub fn compile_html(
     project_root: impl AsRef<Path>,
     main_file: impl AsRef<Path>,
 ) -> Result<String, TypstHtmlExportError> {
-    let world = FsWorld::new(project_root.as_ref(), main_file.as_ref())?;
-    let document = typst::compile::<HtmlDocument>(&world)
-        .output
-        .map_err(|diagnostics| TypstHtmlExportError::Compile(format!("{diagnostics:?}")))?;
-
+    let document = compile_document(project_root.as_ref(), main_file.as_ref())?;
     typst_html::html(&document, &Default::default())
         .map_err(|diagnostics| TypstHtmlExportError::Html(format!("{diagnostics:?}")))
+}
+
+/// HTML 文書内でラベルが一意に指す metadata 要素の値を取得する。
+pub fn query_metadata(
+    project_root: &Path,
+    main_file: &Path,
+    label: &str,
+) -> Result<Value, TypstHtmlExportError> {
+    let label = Label::construct(label.into())
+        .map_err(|error| TypstHtmlExportError::Metadata(error.to_string()))?;
+    let document = compile_document(project_root, main_file)?;
+    let element = document
+        .introspector()
+        .query_label(label)
+        .map_err(|error| TypstHtmlExportError::Metadata(error.to_string()))?;
+    let metadata = element.to_packed::<MetadataElem>().ok_or_else(|| {
+        TypstHtmlExportError::Metadata(format!("{label:?} must refer to a metadata element"))
+    })?;
+    Ok(metadata.value.clone())
+}
+
+fn compile_document(
+    project_root: &Path,
+    main_file: &Path,
+) -> Result<HtmlDocument, TypstHtmlExportError> {
+    let world = FsWorld::new(project_root, main_file)?;
+    typst::compile::<HtmlDocument>(&world)
+        .output
+        .map_err(|diagnostics| TypstHtmlExportError::Compile(format!("{diagnostics:?}")))
 }
 
 /// Typst OGP文書をPNGバイト列へ変換する。
@@ -175,6 +202,7 @@ pub enum TypstHtmlExportError {
         reason: String,
     },
     Compile(String),
+    Metadata(String),
     Html(String),
     OgpPageCount(usize),
     OgpDimensions {
@@ -219,6 +247,7 @@ impl fmt::Display for TypstHtmlExportError {
             Self::Compile(diagnostics) => {
                 write!(formatter, "Typst compilation failed: {diagnostics}")
             }
+            Self::Metadata(reason) => write!(formatter, "Typst metadata query failed: {reason}"),
             Self::Html(diagnostics) => write!(formatter, "Typst HTML export failed: {diagnostics}"),
             Self::OgpPageCount(actual) => {
                 write!(
@@ -251,8 +280,15 @@ struct FsWorld {
     root: PathBuf,
     main: FileId,
     library: LazyHash<Library>,
-    fonts: FontStore,
 }
+
+// メタデータ、本文、OGP のコンパイルでシステムフォントの走査結果を共有する。
+static FONTS: LazyLock<FontStore> = LazyLock::new(|| {
+    let mut fonts = FontStore::new();
+    fonts.extend(typst_kit::fonts::system());
+    fonts.extend(typst_kit::fonts::embedded());
+    fonts
+});
 
 impl FsWorld {
     fn new(project_root: &Path, main_file: &Path) -> Result<Self, TypstHtmlExportError> {
@@ -295,15 +331,11 @@ impl FsWorld {
             }
         })?;
         let main = FileId::new(RootedPath::new(VirtualRoot::Project, main_path_virtual));
-        let mut fonts = FontStore::new();
-        fonts.extend(typst_kit::fonts::system());
-        fonts.extend(typst_kit::fonts::embedded());
 
         Ok(Self {
             root,
             main,
             library: LazyHash::new(library),
-            fonts,
         })
     }
 
@@ -333,7 +365,7 @@ impl World for FsWorld {
     }
 
     fn book(&self) -> &LazyHash<typst::text::FontBook> {
-        self.fonts.book()
+        FONTS.book()
     }
 
     fn main(&self) -> FileId {
@@ -355,7 +387,7 @@ impl World for FsWorld {
     }
 
     fn font(&self, index: usize) -> Option<Font> {
-        self.fonts.font(index)
+        FONTS.font(index)
     }
 
     fn today(&self, _: Option<Duration>) -> Option<Datetime> {

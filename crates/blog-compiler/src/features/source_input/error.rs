@@ -22,17 +22,17 @@ pub enum Error {
         #[source]
         source: io::Error,
     },
-    #[error("failed to read article configuration '{path}': {source}")]
-    ReadArticleConfig {
+    #[error("failed to read <article-meta> in '{path}': {source}")]
+    ReadArticleMetadata {
         path: PathBuf,
         #[source]
-        source: io::Error,
+        source: typst_html_export::TypstHtmlExportError,
     },
-    #[error("failed to parse article configuration '{path}': {source}")]
-    ParseArticleConfig {
+    #[error("failed to parse <article-meta> in '{path}': {source}")]
+    ParseArticleMetadata {
         path: PathBuf,
         #[source]
-        source: super::ConfigError,
+        source: serde_json::Error,
     },
     #[error("failed to read site configuration '{path}': {source}")]
     ReadSiteConfig {

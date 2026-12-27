@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::commons::app_config::{ARTICLE_CONFIG_FILE, ARTICLE_ENTRY_POINT};
+use crate::commons::app_config::ARTICLE_ENTRY_POINT;
 
 use super::{config::ArticleConfig, error::Error};
 use crate::features::template_input::template::ArticleTemplate;
@@ -43,13 +43,15 @@ impl NewArticle {
     }
 
     fn write_and_commit(self, temporary_dir: &Path) -> Result<(), Error> {
-        let config_path = temporary_dir.join(ARTICLE_CONFIG_FILE);
-        let config_contents = shiguredo_toml::to_string_pretty(&self.config.to_toml_value())
-            .map_err(Error::SerializeArticleConfig)?;
-        write_file(&config_path, config_contents.as_bytes())?;
-
         let main_typ_path = temporary_dir.join(ARTICLE_ENTRY_POINT);
-        write_file(&main_typ_path, self.template.contents())?;
+        let contents = self
+            .config
+            .render(self.template.contents())
+            .map_err(|placeholder| Error::InvalidPlaceholder {
+                template: self.template.name().to_owned(),
+                placeholder,
+            })?;
+        write_file(&main_typ_path, contents.as_bytes())?;
 
         let assets_dir = temporary_dir.join("assets");
         fs::create_dir(&assets_dir).map_err(|source| Error::CreateDirectory {

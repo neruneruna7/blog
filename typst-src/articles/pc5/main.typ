@@ -1,3 +1,13 @@
+#metadata((
+  slug: "9ab60ed0",
+  publish: true,
+  title: "プロセス・コンサルテーション勉強会  5章",
+  description: "第5章 内面のプロセス：ORJI　介入における罠とその回避方法",
+  published_at: "2026-11-20T23:18:19+09:00",
+  updated_at: "",
+  tags: (),
+)) <article-meta>
+
 // 記事本文をここに記述する．
 #import "../../commons/components/index.typ": *
 #show: global-show

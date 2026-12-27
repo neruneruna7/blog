@@ -18,7 +18,6 @@ package "typst-src/ (Input)" as Source {
 
   folder "articles/<foldername>/" as ArticleSource {
     file "main.typ" as MainTyp
-    file "ArticleConfig.toml" as ArticleConfig
     folder "assets/" as SourceAssets
   }
 }
@@ -68,7 +67,7 @@ note bottom of SSG
   コンテンツ入力として使用する。
 end note
 
-note bottom of ArticleConfig
+note bottom of MainTyp
   slug と foldername は独立。
   URL: /articles/<slug>/
 end note

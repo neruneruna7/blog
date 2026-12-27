@@ -1,3 +1,13 @@
+#metadata((
+  slug: "71agxthrnpp6",
+  publish: true,
+  title: "コミュニケーション1",
+  description: "過去のチーム開発でのコミュニケーション経験1",
+  published_at: "2026-07-12T21:23:44+09:00",
+  updated_at: "",
+  tags: ("チーム開発",),
+)) <article-meta>
+
 #import "../../commons/components/index.typ": *
 #show: global-show
 

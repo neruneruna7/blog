@@ -1,7 +1,7 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ArticleTemplate {
     pub(super) name: String,
-    pub(super) contents: Vec<u8>,
+    pub(super) contents: String,
 }
 
 impl ArticleTemplate {
@@ -9,7 +9,7 @@ impl ArticleTemplate {
         &self.name
     }
 
-    pub(crate) fn contents(&self) -> &[u8] {
+    pub(crate) fn contents(&self) -> &str {
         &self.contents
     }
 }

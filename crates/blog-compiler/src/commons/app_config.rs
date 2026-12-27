@@ -11,8 +11,6 @@ pub const ARTIFACT_ROOT: &str = "generated";
 
 /// 記事ディレクトリを格納するディレクトリ名。入力ソースと生成物の双方で使う。
 pub const ARTICLES_DIRECTORY: &str = "articles";
-/// 記事の設定ファイル名。
-pub const ARTICLE_CONFIG_FILE: &str = "ArticleConfig.toml";
 /// サイト設定の入力ファイル名。
 pub const INPUT_SITE_CONFIG_FILE: &str = "site.toml";
 /// 変換済み記事本文のファイル名。
