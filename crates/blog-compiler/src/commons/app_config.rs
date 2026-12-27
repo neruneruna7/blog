@@ -12,7 +12,7 @@ pub const ARTIFACT_ROOT: &str = "generated";
 /// 記事ディレクトリを格納するディレクトリ名。入力ソースと生成物の双方で使う。
 pub const ARTICLES_DIRECTORY: &str = "articles";
 /// サイト設定の入力ファイル名。
-pub const INPUT_SITE_CONFIG_FILE: &str = "site.toml";
+pub const INPUT_SITE_CONFIG_FILE: &str = "site.typ";
 /// 変換済み記事本文のファイル名。
 pub const BODY_HTML_FILE: &str = "body.html";
 /// 記事単位のメタデータファイル名。

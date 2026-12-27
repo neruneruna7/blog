@@ -10,6 +10,7 @@ actor "執筆者" as User
 component "テキストエディタ\nZed / VS Code / etc." as Editor
 
 package "typst-src/ (Input)" as Source {
+  file "site.typ" as SiteSource
   folder "commons/" as Commons {
     folder "components/" as Components
     folder "ogp/" as OgpTemplate

@@ -86,17 +86,7 @@ pub struct RawArticleConfig {
 
 impl RawArticleConfig {
     fn read(root: &Path, entry_point: &Path) -> Result<Self, Error> {
-        let metadata = typst_html_export::query_metadata(root, entry_point, "article-meta")
-            .map_err(|source| Error::ReadArticleMetadata {
-                path: root.join(entry_point),
-                source,
-            })?;
-        serde_json::to_value(metadata)
-            .and_then(serde_json::from_value)
-            .map_err(|source| Error::ParseArticleMetadata {
-                path: root.join(entry_point),
-                source,
-            })
+        super::read_metadata(root, entry_point, "article-meta")
     }
 }
 
@@ -171,7 +161,7 @@ mod tests {
             fs::write(root.path().join(entry), input).unwrap();
             assert!(matches!(
                 super::RawArticleConfig::read(root.path(), entry),
-                Err(super::Error::ReadArticleMetadata { .. })
+                Err(super::Error::ReadMetadata { .. })
             ));
         }
         fs::write(
@@ -181,7 +171,7 @@ mod tests {
         .unwrap();
         assert!(matches!(
             super::RawArticleConfig::read(root.path(), entry),
-            Err(super::Error::ParseArticleMetadata { .. })
+            Err(super::Error::ParseMetadata { .. })
         ));
     }
 

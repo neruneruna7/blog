@@ -1,10 +1,10 @@
-use std::{fs, path::Path};
+use std::path::Path;
 
 use crate::commons::app_config::INPUT_SITE_CONFIG_FILE;
 
-use super::{error::Error, toml_config};
+use super::error::Error;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct RawSiteConfig {
     pub title: String,
     pub description: String,
@@ -12,23 +12,45 @@ pub struct RawSiteConfig {
 }
 
 impl RawSiteConfig {
-    pub(super) fn read(root: impl AsRef<Path>) -> Result<Self, Error> {
-        let path = root.as_ref().join(INPUT_SITE_CONFIG_FILE);
-        let contents = fs::read_to_string(&path).map_err(|source| Error::ReadSiteConfig {
-            path: path.clone(),
-            source,
-        })?;
-
-        Self::parse(&contents).map_err(|source| Error::ParseSiteConfig { path, source })
+    pub(super) fn read(root: &Path) -> Result<Self, Error> {
+        super::read_metadata(root, Path::new(INPUT_SITE_CONFIG_FILE), "site-meta")
     }
+}
 
-    fn parse(contents: &str) -> Result<Self, toml_config::ConfigError> {
-        let table = toml_config::parse(contents)?;
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-        Ok(Self {
-            title: toml_config::required_string(&table, "title")?,
-            description: toml_config::required_string(&table, "description")?,
-            language: toml_config::required_string(&table, "language")?,
-        })
+    #[test]
+    fn reads_site_metadata_and_rejects_invalid_settings() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join(INPUT_SITE_CONFIG_FILE);
+        std::fs::write(&path, r#"#metadata((title: "My " + "Blog", description: "説明", language: "ja")) <site-meta>"#).unwrap();
+        let site = RawSiteConfig::read(root.path()).unwrap();
+        assert_eq!(site.title, "My Blog");
+        assert_eq!(site.description, "説明");
+        assert_eq!(site.language, "ja");
+
+        for invalid in [
+            r#"#metadata((title: "Blog", description: "説明")) <site-meta>"#,
+            r#"#metadata((title: "Blog", description: "説明", language: 1)) <site-meta>"#,
+        ] {
+            std::fs::write(&path, invalid).unwrap();
+            assert!(matches!(
+                RawSiteConfig::read(root.path()),
+                Err(Error::ParseMetadata {
+                    label: "site-meta",
+                    ..
+                })
+            ));
+        }
+        std::fs::write(&path, "#metadata((:)) <article-meta>").unwrap();
+        assert!(matches!(
+            RawSiteConfig::read(root.path()),
+            Err(Error::ReadMetadata {
+                label: "site-meta",
+                ..
+            })
+        ));
     }
 }
