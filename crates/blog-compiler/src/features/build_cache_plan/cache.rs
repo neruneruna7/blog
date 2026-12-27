@@ -103,3 +103,121 @@ impl BuildCache {
         self.article_count - self.cached_ogp.len()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::{BTreeMap, HashMap};
+
+    use crate::{
+        commons::article::Slug,
+        features::blog_cache_input::{
+            ArticleCacheInput, BlogCacheInput, CachedArticleFingerprints,
+        },
+    };
+
+    use super::BuildCache;
+
+    fn slug(value: &str) -> Slug {
+        Slug::new(value.to_owned()).expect("slug should be valid")
+    }
+
+    fn input_with(
+        slug: Slug,
+        html_hash: &str,
+        ogp_hash: &str,
+        html_is_readable: bool,
+        ogp_is_valid: bool,
+        cached: Option<CachedArticleFingerprints>,
+    ) -> BlogCacheInput {
+        BlogCacheInput {
+            articles: HashMap::from([(
+                slug.clone(),
+                ArticleCacheInput {
+                    html_hash: html_hash.to_owned(),
+                    ogp_hash: ogp_hash.to_owned(),
+                    html_is_readable,
+                    ogp_is_valid,
+                },
+            )]),
+            cached_articles: cached
+                .map(|cached| BTreeMap::from([(slug.as_str().to_owned(), cached)]))
+                .unwrap_or_default(),
+            manifest_needs_rewrite: false,
+        }
+    }
+
+    fn cached(html_hash: &str, ogp_hash: &str) -> CachedArticleFingerprints {
+        CachedArticleFingerprints {
+            html_hash: Some(html_hash.to_owned()),
+            ogp_hash: Some(ogp_hash.to_owned()),
+        }
+    }
+
+    #[test]
+    fn reuses_artifacts_when_hashes_match_and_outputs_are_usable() {
+        let article = slug("example");
+        let plan = BuildCache::new(&input_with(
+            article.clone(),
+            "html",
+            "ogp",
+            true,
+            true,
+            Some(cached("html", "ogp")),
+        ));
+
+        assert!(!plan.needs_html(&article));
+        assert!(!plan.needs_ogp(&article));
+        assert_eq!(plan.html_count(), 0);
+        assert_eq!(plan.ogp_count(), 0);
+    }
+
+    #[test]
+    fn rebuilds_when_hash_differs() {
+        let article = slug("example");
+        let plan = BuildCache::new(&input_with(
+            article.clone(),
+            "new-html",
+            "new-ogp",
+            true,
+            true,
+            Some(cached("old-html", "old-ogp")),
+        ));
+
+        assert!(plan.needs_html(&article));
+        assert!(plan.needs_ogp(&article));
+    }
+
+    #[test]
+    fn rebuilds_when_cached_artifact_is_unusable_even_if_hash_matches() {
+        let article = slug("example");
+        let plan = BuildCache::new(&input_with(
+            article.clone(),
+            "html",
+            "ogp",
+            false,
+            false,
+            Some(cached("html", "ogp")),
+        ));
+
+        assert!(plan.needs_html(&article));
+        assert!(plan.needs_ogp(&article));
+        assert_eq!(plan.html_count(), 1);
+        assert_eq!(plan.ogp_count(), 1);
+    }
+
+    #[test]
+    fn rebuilds_when_no_previous_fingerprint_exists() {
+        let article = slug("example");
+        let plan = BuildCache::new(&input_with(
+            article.clone(),
+            "html",
+            "ogp",
+            true,
+            true,
+            None,
+        ));
+
+        assert!(plan.needs_html(&article));
+        assert!(plan.needs_ogp(&article));
+    }
+}

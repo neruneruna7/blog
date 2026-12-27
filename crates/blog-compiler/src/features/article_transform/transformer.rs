@@ -1,7 +1,10 @@
 use std::{collections::HashMap, path::Path};
 
 use crate::{
-    commons::article::Slug,
+    commons::{
+        article::Slug,
+        parallel::{DEFAULT_MAX_WORKERS, map_buckets},
+    },
     features::{source_parse::article::Article, web_link_card_ogp_input::WebLinkCardOgpLoader},
 };
 
@@ -45,18 +48,15 @@ impl ArticleTransformer {
         if articles.is_empty() {
             return Ok(HashMap::new());
         }
-        let compiled_articles = articles
-            .into_iter()
-            .map(|(slug, article)| {
-                if slug != article.slug {
-                    return Err(Error::ArticleSlugMismatch {
-                        key_slug: slug.as_str().to_owned(),
-                        article_slug: article.slug.as_str().to_owned(),
-                    });
-                }
-                Self::compile_article(&article).map(|html| (slug, html))
-            })
-            .collect::<Result<HashMap<_, _>, _>>()?;
+        for (slug, article) in &articles {
+            if slug != &article.slug {
+                return Err(Error::ArticleSlugMismatch {
+                    key_slug: slug.as_str().to_owned(),
+                    article_slug: article.slug.as_str().to_owned(),
+                });
+            }
+        }
+        let compiled_articles = Self::compile_all(articles)?;
 
         let urls = compiled_articles
             .iter()
@@ -86,6 +86,25 @@ impl ArticleTransformer {
                     })
             })
             .collect()
+    }
+
+    fn compile_all(articles: HashMap<Slug, Article>) -> Result<HashMap<Slug, String>, Error> {
+        let entries = articles.into_iter().collect::<Vec<_>>();
+        let chunks = map_buckets(entries, DEFAULT_MAX_WORKERS, |bucket| {
+            bucket
+                .into_iter()
+                .map(|(slug, article)| Self::compile_article(&article).map(|html| (slug, html)))
+                .collect::<Result<Vec<_>, Error>>()
+        });
+
+        let mut compiled = HashMap::new();
+        for chunk in chunks {
+            for (slug, html) in chunk? {
+                compiled.insert(slug, html);
+            }
+        }
+
+        Ok(compiled)
     }
 
     fn compile_article(article: &Article) -> Result<String, Error> {

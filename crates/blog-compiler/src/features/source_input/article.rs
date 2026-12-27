@@ -4,10 +4,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use super::{error::Error, toml_config};
+use crate::commons::app_config::{ARTICLE_CONFIG_FILE, ARTICLES_DIRECTORY};
 
-const ARTICLES_FOLDER: &str = "articles";
-const ARTICLE_CONFIG_NAME: &str = "ArticleConfig.toml";
+use super::{error::Error, toml_config};
 
 #[derive(Debug, Clone)]
 pub struct RawArticle {
@@ -23,7 +22,7 @@ impl RawArticle {
     ) -> Result<Vec<Self>, Error> {
         let root = root.as_ref();
         let entry_point_file = entry_point_file.as_ref();
-        let articles_path = root.join(ARTICLES_FOLDER);
+        let articles_path = root.join(ARTICLES_DIRECTORY);
         let article_roots = fs::read_dir(&articles_path)
             .map_err(|source| Error::ReadDirectory {
                 path: articles_path.clone(),
@@ -57,7 +56,7 @@ impl RawArticle {
             .into_iter()
             .map(|(article_root, article_directory)| {
                 let entry_point = article_entry_point_path(&article_directory, entry_point_file);
-                let config_path = article_root.join(ARTICLE_CONFIG_NAME);
+                let config_path = article_root.join(ARTICLE_CONFIG_FILE);
                 let config_contents = fs::read_to_string(&config_path).map_err(|source| {
                     Error::ReadArticleConfig {
                         path: config_path.clone(),
@@ -82,7 +81,7 @@ impl RawArticle {
 }
 
 fn article_entry_point_path(article_directory: &OsStr, entry_point_file: &Path) -> PathBuf {
-    Path::new(ARTICLES_FOLDER)
+    Path::new(ARTICLES_DIRECTORY)
         .join(article_directory)
         .join(entry_point_file)
 }
@@ -125,15 +124,17 @@ mod tests {
 
     use tempfile::tempdir;
 
-    use crate::commons::app_config::ARTICLE_ENTRY_POINT;
+    use crate::commons::app_config::{
+        ARTICLE_CONFIG_FILE, ARTICLE_ENTRY_POINT, ARTICLES_DIRECTORY,
+    };
 
-    use super::{ARTICLE_CONFIG_NAME, ARTICLES_FOLDER, RawArticle, article_entry_point_path};
+    use super::{RawArticle, article_entry_point_path};
 
     #[test]
     /// ディレクトリの列挙順に依存せず各記事入力を読むことを確認
     fn reads_each_article_directory_without_requiring_order() {
         let root = tempdir().expect("temporary directory should be created");
-        let articles_root = root.path().join(ARTICLES_FOLDER);
+        let articles_root = root.path().join(ARTICLES_DIRECTORY);
         write_article_config(&articles_root, "z-article", "z-article");
         write_article_config(&articles_root, "a-article", "a-article");
         fs::write(articles_root.join("README.md"), "article index")
@@ -176,7 +177,7 @@ mod tests {
         let article_root = articles_root.join(directory);
         fs::create_dir_all(&article_root).expect("article directory should be created");
         fs::write(
-            article_root.join(ARTICLE_CONFIG_NAME),
+            article_root.join(ARTICLE_CONFIG_FILE),
             format!(
                 "slug = \"{slug}\"\ntitle = \"Rust Article\"\ndescription = \"An article about Rust.\"\ntags = [\"rust\", \"compiler\"]\npublished_at = \"2026-10-11T12:00:00+09:00\"\nupdated_at = \"\"\n"
             ),

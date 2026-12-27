@@ -1,17 +1,9 @@
 import { defineConfig } from "astro/config";
-import { existsSync } from "node:fs";
-import { loadEnvFile } from "node:process";
-import { fileURLToPath } from "node:url";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import generatedReload from "./plugins/generated-reload.mjs";
 
-// Astro configでは.envが自動読込されず、対象ファイルもfrontendの外にあるため明示的に読む。
-const envFile = fileURLToPath(new URL("../.env", import.meta.url));
-if (existsSync(envFile)) {
-  loadEnvFile(envFile);
-}
-
+// BASE_URLは起動側で注入される（ローカル: varlock run が ../.env.local を復号、CI: 環境変数）。
 const siteUrl = resolveSiteUrl(process.env.BASE_URL);
 
 /**
@@ -41,7 +33,7 @@ export default defineConfig({
 
 function resolveSiteUrl(value) {
   if (!value?.trim()) {
-    throw new Error("BASE_URL must be set in the repository .env or build environment.");
+    throw new Error("BASE_URL must be set via varlock (.env.local) or the build environment.");
   }
 
   let url;

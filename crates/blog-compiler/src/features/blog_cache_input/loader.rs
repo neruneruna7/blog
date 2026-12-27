@@ -8,6 +8,10 @@ use tracing::warn;
 
 use crate::{
     commons::{
+        app_config::{
+            ARTICLES_DIRECTORY, BODY_HTML_FILE, BUILD_CACHE_MANIFEST_FILE, CACHE_DIRECTORY,
+            OGP_ARTICLES_DIRECTORY, PUBLIC_ROOT_DIRECTORY,
+        },
         article::Slug,
         build_cache_manifest::{BuildCacheManifest, MANIFEST_SCHEMA_VERSION},
     },
@@ -19,13 +23,7 @@ use super::{
     hash::{html_hash, ogp_hash},
 };
 
-const ARTICLES_DIRECTORY: &str = "articles";
-const BODY_HTML_FILE: &str = "body.html";
-const PUBLIC_ROOT_DIRECTORY: &str = "public-root";
-const OGP_ARTICLES_DIRECTORY: &str = "ogp/articles";
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
-const CACHE_DIRECTORY: &str = ".cache";
-const MANIFEST_FILE: &str = "manifest.json";
 
 /// 現在指紋と、既存HTML・OGP成果物が再利用可能かを表す。
 #[derive(Debug, Clone)]
@@ -119,8 +117,11 @@ impl BlogCacheLoader {
             })
             .collect::<Result<HashMap<_, _>, Error>>()?;
 
-        let (manifest, manifest_needs_rewrite) =
-            read_manifest(&output_root.join(CACHE_DIRECTORY).join(MANIFEST_FILE));
+        let (manifest, manifest_needs_rewrite) = read_manifest(
+            &output_root
+                .join(CACHE_DIRECTORY)
+                .join(BUILD_CACHE_MANIFEST_FILE),
+        );
         let cached_articles = manifest
             .articles
             .into_iter()

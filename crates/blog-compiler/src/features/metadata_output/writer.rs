@@ -4,6 +4,10 @@ use serde::Serialize;
 
 use crate::{
     commons::{
+        app_config::{
+            ARTICLE_INDEX_FILE, ARTICLE_METADATA_FILE, ARTICLES_DIRECTORY, OGP_ARTICLES_DIRECTORY,
+            OGP_IMAGE_EXTENSION, SITE_METADATA_FILE,
+        },
         article::{ArticleTitle, Description, PublishedAt, Slug, Tag, UpdatedAt},
         atomic_file::write_atomic,
         site::SiteTitle,
@@ -13,11 +17,6 @@ use crate::{
 
 use super::error::Error;
 
-const ARTICLES_DIRECTORY: &str = "articles";
-const ARTICLE_METADATA_FILE: &str = "meta.json";
-const ARTICLE_INDEX_FILE: &str = "article-index.json";
-const SITE_CONFIG_FILE: &str = "site.json";
-const OGP_IMAGE_DIRECTORY: &str = "ogp/articles";
 const OGP_IMAGE_MIME_TYPE: &str = "image/png";
 
 #[derive(Serialize)]
@@ -106,7 +105,7 @@ impl MetadataWriter {
             description: &parsed_source.site.description,
             language: &parsed_source.site.language,
         };
-        write_json(&output_root.join(SITE_CONFIG_FILE), &site_metadata)?;
+        write_json(&output_root.join(SITE_METADATA_FILE), &site_metadata)?;
 
         let mut articles = parsed_source
             .articles
@@ -234,7 +233,10 @@ fn article_index_entry<'a>(article: &'a Article, site: &Site) -> ArticleIndexEnt
             url: format!("/articles/{}/", article.slug.as_str()),
         },
         ogp_image: OgpImageMetadata {
-            path: format!("/{OGP_IMAGE_DIRECTORY}/{}.png", article.slug.as_str()),
+            path: format!(
+                "/{OGP_ARTICLES_DIRECTORY}/{}.{OGP_IMAGE_EXTENSION}",
+                article.slug.as_str()
+            ),
             width: typst_html_export::OGP_WIDTH_PX,
             height: typst_html_export::OGP_HEIGHT_PX,
             mime_type: OGP_IMAGE_MIME_TYPE,

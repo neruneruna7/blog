@@ -11,7 +11,11 @@ use regex::Regex;
 use reqwest::{Url, blocking::Client, redirect::Policy};
 use sha2::{Digest, Sha256};
 
-use crate::commons::atomic_file::write_atomic;
+use crate::commons::{
+    app_config::{CACHE_DIRECTORY, WEB_LINK_CARD_CACHE_DIRECTORY},
+    atomic_file::write_atomic,
+    parallel::{DEFAULT_MAX_WORKERS, map_buckets},
+};
 
 use super::{
     cache_record::{CACHE_SCHEMA_VERSION, CacheRecord},
@@ -21,8 +25,6 @@ use super::{
 
 const MAX_REDIRECTS: usize = 5;
 const MAX_HTML_BYTES: u64 = 1_048_576;
-const CACHE_DIRECTORY: &str = ".cache";
-const WEB_LINK_CARD_DIRECTORY: &str = "web-link-card";
 
 /// URLごとのOGP情報をキャッシュから読み込み、未登録分だけ外部から取得する。
 pub struct WebLinkCardOgpLoader;
@@ -43,8 +45,10 @@ impl WebLinkCardOgpLoader {
     /// assert!(input.is_empty());
     /// ```
     pub fn load(urls: &[String], cache_root: Option<&Path>) -> WebLinkCardOgpInput {
-        let cache_directory =
-            cache_root.map(|root| root.join(CACHE_DIRECTORY).join(WEB_LINK_CARD_DIRECTORY));
+        let cache_directory = cache_root.map(|root| {
+            root.join(CACHE_DIRECTORY)
+                .join(WEB_LINK_CARD_CACHE_DIRECTORY)
+        });
         let mut results = HashMap::with_capacity(urls.len());
         let mut pending_urls = Vec::with_capacity(urls.len());
         let mut seen_urls = HashSet::with_capacity(urls.len());
@@ -72,15 +76,25 @@ impl WebLinkCardOgpLoader {
                 .user_agent("blog-compiler-web-link-card/0.1")
                 .build();
 
-            for url in pending_urls {
-                let result = client
-                    .as_ref()
-                    .map_err(ToString::to_string)
-                    .and_then(|client| resolve_card(url, client));
-                if let (Some(directory), Ok(metadata)) = (cache_directory.as_deref(), &result) {
-                    write_cached(directory, url, metadata);
-                }
-                results.insert(url.clone(), result);
+            let chunks = map_buckets(pending_urls, DEFAULT_MAX_WORKERS, |bucket| {
+                bucket
+                    .into_iter()
+                    .map(|url| {
+                        let result = client
+                            .as_ref()
+                            .map_err(ToString::to_string)
+                            .and_then(|client| resolve_card(url, client));
+                        if let (Some(directory), Ok(metadata)) =
+                            (cache_directory.as_deref(), &result)
+                        {
+                            write_cached(directory, url, metadata);
+                        }
+                        (url.clone(), result)
+                    })
+                    .collect::<Vec<_>>()
+            });
+            for chunk in chunks {
+                results.extend(chunk);
             }
         }
 

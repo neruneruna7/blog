@@ -1,8 +1,8 @@
 use std::{fs, path::Path};
 
-use super::{error::Error, toml_config};
+use crate::commons::app_config::INPUT_SITE_CONFIG_FILE;
 
-const SITE_CONFIG_NAME: &str = "site.toml";
+use super::{error::Error, toml_config};
 
 #[derive(Debug, Clone)]
 pub struct RawSiteConfig {
@@ -13,7 +13,7 @@ pub struct RawSiteConfig {
 
 impl RawSiteConfig {
     pub(super) fn read(root: impl AsRef<Path>) -> Result<Self, Error> {
-        let path = root.as_ref().join(SITE_CONFIG_NAME);
+        let path = root.as_ref().join(INPUT_SITE_CONFIG_FILE);
         let contents = fs::read_to_string(&path).map_err(|source| Error::ReadSiteConfig {
             path: path.clone(),
             source,

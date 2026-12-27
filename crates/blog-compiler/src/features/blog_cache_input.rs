@@ -4,4 +4,6 @@ pub mod error;
 mod hash;
 mod loader;
 
+#[cfg(test)]
+pub(crate) use loader::{ArticleCacheInput, CachedArticleFingerprints};
 pub use loader::{BlogCacheInput, BlogCacheLoader};

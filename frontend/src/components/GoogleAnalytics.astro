@@ -1,5 +1,7 @@
 ---
-const gaId = import.meta.env.PUBLIC_GA_ID;
+// 測定IDは公開情報であり、環境変数で上書きできる。未設定時は既定IDへフォールバックする。
+const DEFAULT_GA_MEASUREMENT_ID = "G-2S0WVQ9KYB";
+const gaId = import.meta.env.PUBLIC_GA_ID ?? DEFAULT_GA_MEASUREMENT_ID;
 const enabled = import.meta.env.PROD && gaId;
 ---
 

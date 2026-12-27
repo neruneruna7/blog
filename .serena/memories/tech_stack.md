@@ -1,9 +1,9 @@
 # Tech Stack
 
-- Rust workspace.
-- Main crate: `crates/blog-engine`.
-- Task runner: cargo-make via `Makefile.toml`; do not add `justfile` or root `Makefile` for current workflow.
-- Metadata parsing: TOML input into typed Rust structs; JSON output via serde.
-- Date validation: RFC3339 datetimes via chrono.
-- Directory traversal: walkdir.
-- Domain errors: thiserror with anyhow only at the thin CLI boundary.
+- Rust edition 2024 workspace. Crates: `blog-compiler` (CLI + pipeline) and `typst-html-export` (Typst `World` wrapper).
+- CLI: clap. Errors: thiserror. Logging: tracing + tracing-subscriber.
+- Typst 0.15: HTML export (`Feature::Html`) and OGP PNG rendering via `typst-html`, `typst-render`, and `typst-kit` fonts.
+- HTML postprocess: lol_html + regex. TOML input: shiguredo_toml. JSON: serde / serde_json. Hashing: sha2. IDs: uuid v7. HTTP (link card OGP): reqwest blocking + rustls.
+- Frontend: Astro 7 static output, React 19 (mostly static), Tailwind CSS 4, shadcn/base-ui. Package manager: pnpm.
+- Orchestration: cargo-make (`Makefile.toml`), mise for tools, varlock for env (`.env.schema`), GitHub Actions → Cloudflare Pages.
+- Do not add a `justfile` or a root `Makefile`.
