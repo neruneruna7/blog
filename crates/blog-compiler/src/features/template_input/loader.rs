@@ -32,10 +32,11 @@ impl TemplateLoader {
                     path: template_root.to_path_buf(),
                 })?,
         };
-        let contents = fs::read(&template.path).map_err(|source| Error::ReadTemplate {
-            path: template.path,
-            source,
-        })?;
+        let contents =
+            fs::read_to_string(&template.path).map_err(|source| Error::ReadTemplate {
+                path: template.path,
+                source,
+            })?;
 
         Ok(ArticleTemplate {
             name: template.name,

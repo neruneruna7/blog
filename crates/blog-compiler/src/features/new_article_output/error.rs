@@ -4,14 +4,17 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum Error {
+    #[error("article template '{template}' has an unknown or missing placeholder: {placeholder}")]
+    InvalidPlaceholder {
+        template: String,
+        placeholder: String,
+    },
     #[error("failed to inspect article path '{path}': {source}")]
     InspectArticlePath {
         path: PathBuf,
         #[source]
         source: io::Error,
     },
-    #[error("failed to serialize article configuration: {0}")]
-    SerializeArticleConfig(#[source] shiguredo_toml::Error),
     #[error("failed to create directory '{path}': {source}")]
     CreateDirectory {
         path: PathBuf,

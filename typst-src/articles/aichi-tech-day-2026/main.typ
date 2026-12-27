@@ -1,3 +1,13 @@
+#metadata((
+  slug: "aichi-tech-day-2026",
+  publish: true,
+  title: "Aichi Tech Day 2026 ブース出展",
+  description: "Aichi Tech Day 2026へのブース出展について振り返る個人的な記録．",
+  published_at: "2026-06-01T20:34:00+09:00",
+  updated_at: "",
+  tags: ("event", "community", "aichi-tech-day", "idea-tech"),
+)) <article-meta>
+
 #import "../../commons/components/index.typ": *
 #show: global-show
 

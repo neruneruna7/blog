@@ -5,10 +5,7 @@ use std::{
 
 use sha2::{Digest, Sha256};
 
-use crate::{
-    commons::app_config::ARTICLE_CONFIG_FILE,
-    features::source_parse::{article::Article, site::Site},
-};
+use crate::features::source_parse::{article::Article, site::Site};
 
 use super::error::Error;
 
@@ -29,7 +26,6 @@ pub(super) fn html_hash(article: &Article, source_root: &Path) -> Result<String,
         &mut hasher,
         source_root,
         &article_directory,
-        Some(Path::new(ARTICLE_CONFIG_FILE)),
         "article",
         true,
     )?;
@@ -38,7 +34,6 @@ pub(super) fn html_hash(article: &Article, source_root: &Path) -> Result<String,
         &mut hasher,
         source_root,
         &source_root.join("commons/components"),
-        None,
         "commons/components",
         false,
     )?;
@@ -71,7 +66,6 @@ pub(super) fn ogp_hash(
         &mut hasher,
         source_root,
         &source_root.join("commons/ogp"),
-        None,
         "commons/ogp",
         false,
     )?;
@@ -83,12 +77,11 @@ fn hash_tree(
     hasher: &mut Sha256,
     source_root: &Path,
     directory: &Path,
-    excluded_relative_path: Option<&Path>,
     namespace: &str,
     required: bool,
 ) -> Result<(), Error> {
     let mut files = Vec::new();
-    if let Err(error) = collect_files(directory, directory, excluded_relative_path, &mut files) {
+    if let Err(error) = collect_files(directory, directory, &mut files) {
         if !required
             && matches!(
                 &error,
@@ -123,7 +116,6 @@ fn hash_tree(
 fn collect_files(
     base_directory: &Path,
     directory: &Path,
-    excluded_relative_path: Option<&Path>,
     files: &mut Vec<(String, PathBuf)>,
 ) -> Result<(), Error> {
     let entries = fs::read_dir(directory).map_err(|source| Error::ReadDirectory {
@@ -142,13 +134,10 @@ fn collect_files(
             source,
         })?;
         if file_type.is_symlink() {
-            if excluded_relative_path == Some(path_from_base) {
-                continue;
-            }
             return Err(Error::SymbolicLink(path));
         }
         if file_type.is_dir() {
-            collect_files(base_directory, &path, excluded_relative_path, files)?;
+            collect_files(base_directory, &path, files)?;
         } else if file_type.is_file() {
             files.push((path_to_string(path_from_base), path));
         }

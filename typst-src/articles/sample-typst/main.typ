@@ -1,3 +1,13 @@
+#metadata((
+  slug: "sample-typst",
+  publish: false,
+  title: "Typst実験場",
+  description: "Typstで好き放題やる例",
+  published_at: "2026-07-09T00:00:00+09:00",
+  updated_at: "",
+  tags: ("typst", "rust"),
+)) <article-meta>
+
 
 // #import "@preview/numbly:0.1.0": numbly
 // // #set heading(numbering: numbly("{1}.", default: "1.1"))

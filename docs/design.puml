@@ -10,6 +10,7 @@ actor "執筆者" as User
 component "テキストエディタ\nZed / VS Code / etc." as Editor
 
 package "typst-src/ (Input)" as Source {
+  file "site.typ" as SiteSource
   folder "commons/" as Commons {
     folder "components/" as Components
     folder "ogp/" as OgpTemplate
@@ -18,7 +19,6 @@ package "typst-src/ (Input)" as Source {
 
   folder "articles/<foldername>/" as ArticleSource {
     file "main.typ" as MainTyp
-    file "ArticleConfig.toml" as ArticleConfig
     folder "assets/" as SourceAssets
   }
 }
@@ -68,7 +68,7 @@ note bottom of SSG
   コンテンツ入力として使用する。
 end note
 
-note bottom of ArticleConfig
+note bottom of MainTyp
   slug と foldername は独立。
   URL: /articles/<slug>/
 end note

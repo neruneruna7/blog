@@ -210,7 +210,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "shiguredo_toml",
  "tempfile",
  "thiserror",
  "tracing",
@@ -2696,12 +2695,6 @@ checksum = "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6"
 dependencies = [
  "lazy_static",
 ]
-
-[[package]]
-name = "shiguredo_toml"
-version = "2026.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b475c218cf15d056ed3e48c9e98693135b261b79530881e63b162650b236fdec"
 
 [[package]]
 name = "shlex"

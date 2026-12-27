@@ -1,3 +1,13 @@
+#metadata((
+  slug: "68a2bwttrkg2",
+  publish: true,
+  title: "Typstで書くブログを作った",
+  description: "Not markdown, Yes typst.",
+  published_at: "2026-07-17T15:44:13+09:00",
+  updated_at: "",
+  tags: ("typst", "blog"),
+)) <article-meta>
+
 // 記事本文をここに記述する．
 #import "../../commons/components/index.typ": *
 #show: global-show

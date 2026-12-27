@@ -4,9 +4,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::commons::app_config::{ARTICLE_CONFIG_FILE, ARTICLES_DIRECTORY};
+use crate::commons::app_config::ARTICLES_DIRECTORY;
 
-use super::{error::Error, toml_config};
+use super::error::Error;
 
 #[derive(Debug, Clone)]
 pub struct RawArticle {
@@ -43,32 +43,18 @@ impl RawArticle {
                     })?
                     .is_dir();
 
-                Ok((path, directory_name, is_directory))
+                Ok((directory_name, is_directory))
             })
             .collect::<Result<Vec<_>, Error>>()?
             .into_iter()
-            .filter_map(|(path, directory_name, is_directory)| {
-                is_directory.then_some((path, directory_name))
-            })
+            .filter_map(|(directory_name, is_directory)| is_directory.then_some(directory_name))
             .collect::<Vec<_>>();
 
         article_roots
             .into_iter()
-            .map(|(article_root, article_directory)| {
+            .map(|article_directory| {
                 let entry_point = article_entry_point_path(&article_directory, entry_point_file);
-                let config_path = article_root.join(ARTICLE_CONFIG_FILE);
-                let config_contents = fs::read_to_string(&config_path).map_err(|source| {
-                    Error::ReadArticleConfig {
-                        path: config_path.clone(),
-                        source,
-                    }
-                })?;
-                let config = RawArticleConfig::parse(&config_contents).map_err(|source| {
-                    Error::ParseArticleConfig {
-                        path: config_path,
-                        source,
-                    }
-                })?;
+                let config = RawArticleConfig::read(root, &entry_point)?;
 
                 Ok(Self {
                     root: root.to_path_buf(),
@@ -86,9 +72,10 @@ fn article_entry_point_path(article_directory: &OsStr, entry_point_file: &Path) 
         .join(entry_point_file)
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct RawArticleConfig {
     pub slug: String,
+    #[serde(default)]
     pub publish: bool,
     pub title: String,
     pub description: String,
@@ -98,18 +85,8 @@ pub struct RawArticleConfig {
 }
 
 impl RawArticleConfig {
-    fn parse(contents: &str) -> Result<Self, toml_config::ConfigError> {
-        let table = toml_config::parse(contents)?;
-
-        Ok(Self {
-            slug: toml_config::required_string(&table, "slug")?,
-            publish: toml_config::optional_bool(&table, "publish", false)?,
-            title: toml_config::required_string(&table, "title")?,
-            description: toml_config::required_string(&table, "description")?,
-            tags: toml_config::required_string_array(&table, "tags")?,
-            published_at: toml_config::required_string(&table, "published_at")?,
-            updated_at: toml_config::required_string(&table, "updated_at")?,
-        })
+    fn read(root: &Path, entry_point: &Path) -> Result<Self, Error> {
+        super::read_metadata(root, entry_point, "article-meta")
     }
 }
 
@@ -124,9 +101,7 @@ mod tests {
 
     use tempfile::tempdir;
 
-    use crate::commons::app_config::{
-        ARTICLE_CONFIG_FILE, ARTICLE_ENTRY_POINT, ARTICLES_DIRECTORY,
-    };
+    use crate::commons::app_config::{ARTICLE_ENTRY_POINT, ARTICLES_DIRECTORY};
 
     use super::{RawArticle, article_entry_point_path};
 
@@ -135,8 +110,8 @@ mod tests {
     fn reads_each_article_directory_without_requiring_order() {
         let root = tempdir().expect("temporary directory should be created");
         let articles_root = root.path().join(ARTICLES_DIRECTORY);
-        write_article_config(&articles_root, "z-article", "z-article");
-        write_article_config(&articles_root, "a-article", "a-article");
+        write_article(&articles_root, "z-article", "z-article");
+        write_article(&articles_root, "a-article", "a-article");
         fs::write(articles_root.join("README.md"), "article index")
             .expect("non-directory entry should be written");
         fs::create_dir_all(articles_root.join("a-article/assets"))
@@ -145,6 +120,7 @@ mod tests {
         let articles = RawArticle::read_all(root.path(), ARTICLE_ENTRY_POINT)
             .expect("article inputs should be read");
 
+        assert!(articles.iter().all(|article| !article.config.publish));
         let slugs = articles
             .iter()
             .map(|article| article.config.slug.as_str())
@@ -173,15 +149,48 @@ mod tests {
         assert_eq!(path, PathBuf::from("articles/team-communication/main.typ"));
     }
 
-    fn write_article_config(articles_root: &std::path::Path, directory: &str, slug: &str) {
+    #[test]
+    fn rejects_missing_duplicate_or_malformed_metadata() {
+        let root = tempdir().unwrap();
+        let entry = Path::new(ARTICLE_ENTRY_POINT);
+        for input in [
+            "= Article",
+            "#metadata(1) <article-meta>\n#metadata(2) <article-meta>",
+            "= Heading <article-meta>",
+        ] {
+            fs::write(root.path().join(entry), input).unwrap();
+            assert!(matches!(
+                super::RawArticleConfig::read(root.path(), entry),
+                Err(super::Error::ReadMetadata { .. })
+            ));
+        }
+        fs::write(
+            root.path().join(entry),
+            "#metadata((slug: 42)) <article-meta>",
+        )
+        .unwrap();
+        assert!(matches!(
+            super::RawArticleConfig::read(root.path(), entry),
+            Err(super::Error::ParseMetadata { .. })
+        ));
+    }
+
+    fn write_article(articles_root: &Path, directory: &str, slug: &str) {
         let article_root = articles_root.join(directory);
         fs::create_dir_all(&article_root).expect("article directory should be created");
         fs::write(
-            article_root.join(ARTICLE_CONFIG_FILE),
+            article_root.join(ARTICLE_ENTRY_POINT),
             format!(
-                "slug = \"{slug}\"\ntitle = \"Rust Article\"\ndescription = \"An article about Rust.\"\ntags = [\"rust\", \"compiler\"]\npublished_at = \"2026-10-11T12:00:00+09:00\"\nupdated_at = \"\"\n"
+                r#"#metadata((
+                    slug: "{slug}",
+                    title: "Rust Article",
+                    description: "An article about Rust.",
+                    tags: ("rust", "compiler"),
+                    published_at: "2026-10-11T12:00:00+09:00",
+                    updated_at: "",
+                )) <article-meta>"#
             ),
         )
-        .expect("config should be written");
+        .expect("article should be written");
     }
 }

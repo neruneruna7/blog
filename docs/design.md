@@ -28,6 +28,28 @@ typstでブログを書く．ブログは静的ホストしたい．
 - URL: 他記事と重複しなければslugを指定可能
 - 公開: 静的ホスト　Cloudflare pages
 
+## 記事メタデータ
+
+`blog-compiler new` は [既定のテンプレート](../typst-src/commons/template/default.typ) または `--template` で選択したファイルを展開し，記事の `main.typ` を生成する．メタデータの配置や `publish`，`updated_at` の初期値はテンプレートで定義する．
+
+`"{{slug}}"`，`"{{title}}"`，`"{{description}}"`，`"{{published_at}}"` は引用符ごとTypstの文字列に，`"{{tags}}"` は配列に置き換わる．記事ディレクトリと同じslugを設定するため，`"{{slug}}"` は必須である．既定のテンプレートから生成した例を示す．
+
+```typst
+#metadata((
+  slug: "example",
+  publish: false,
+  title: "記事タイトル",
+  description: "記事の概要",
+  published_at: "2026-12-28T12:00:00+09:00",
+  updated_at: "",
+  tags: ("Typst",),
+)) <article-meta>
+```
+
+各記事に `<article-meta>` を1つだけ付ける．タグがないときは `()`，1件のときは末尾にカンマを付けた配列を指定する．
+公開ビルドでは `publish: true` の記事だけを出力する．省略時は下書きとして扱う．
+公開判定とキャッシュ判定の前に全記事をTypstのHTML文書としてコンパイルし，ラベルに対応する辞書を読み取る．下書きにコンパイルエラーがあると，公開ビルドや新規記事の作成も失敗する．
+
 # 抽象化
 - ファイルから読んだ記事情報
 - 変換したhtml文字列

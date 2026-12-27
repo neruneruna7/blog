@@ -1,6 +1,6 @@
 use crate::features::source_parse::article::Article;
 
-/// ArticleConfigで公開対象に指定された記事かを判定する。
+/// 記事メタデータで公開対象に指定された記事かを判定する。
 pub struct PublicationFilter;
 
 impl PublicationFilter {
